@@ -1,0 +1,50 @@
+# Checkpoint / 模型权重
+*.pth
+*.pt
+*.ckpt
+checkpoints/
+
+# 数据文件
+*.npy
+*.npz
+data/
+processed_npy/
+
+# 输出
+outputs/
+results/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# WandB
+wandb/
+
+# macOS
+.DS_Store
+
+# Claude
+.claude/
+
+# 临时文件
+*.tmp
+*.log

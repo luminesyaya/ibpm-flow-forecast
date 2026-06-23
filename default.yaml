@@ -1,0 +1,99 @@
+# ─────────────────────────────────────────────────────────────
+#  圆柱绕流时空DiT 默认配置
+#  对应数据集命令: ibpm -nx 193 -ny 193 -length 20
+#                        -xoffset -6 -yoffset -9.95 -Re 150
+# ─────────────────────────────────────────────────────────────
+
+# ── 数据 ─────────────────────────────────────────────────────
+data_root:   "/home/featurize/work/processed_npy_150_uv"    # 相对路径，从 build/ 目录运行训练脚本
+data_format: "ibpm"                  # ← 改：ibpm=逐帧npy | npy=整段flow.npy
+# re_subdir:   ""         # ← 新增：data_root 下含 ibpm*.npy 的子目录
+
+# 当前只跑通 pipeline，只有 Re=150 这一份数据
+# 后续新增仿真数据后改为: [100, 150, 200, 300]
+re_list:  [150]                      # ← 改：只用 Re=150
+re_range: [100, 1000]               # 不变，保持归一化范围，方便后续扩展
+
+# ── 时序窗口 ─────────────────────────────────────────────────
+T_pred: 20                          # 每个样本预测的帧数
+
+# 关于 n_samples 和 train/val/test 划分：
+#
+#   300帧总数 → 有效起始帧 t0 ∈ [0, 279]，共280个位置
+#   n_samples=250 → 随机采 250 个窗口（每个窗口=1帧输入+20帧目标）
+#
+#   全部 250 个窗口随机打乱后按比例划分：
+#     Train : 176 个窗口  (70%)  ← 实际用来更新梯度
+#     Val   :  37 个窗口  (15%)  ← 每 epoch 后看 loss，决定是否保存模型
+#     Test  :  37 个窗口  (15%)  ← 训练全结束后一次性评估，不参与任何决策
+#
+#   注意：同一帧序列的窗口被随机分到三个集合，窗口之间可能有时间重叠，
+#         这对于跑通 pipeline 完全可以接受。
+n_samples: 250                      # ← 改：原500超出有效范围，改为250
+
+val_ratio: 0.15
+seed: 42
+
+# ── SDF ──────────────────────────────────────────────────────
+sdf_source: "analytic"              # 用解析式，精度最高
+
+cylinder_params:
+  # 仿真几何参数换算为像素坐标（原注释已算好，直接用）
+  # dx = length / (nx-1) = 20 / 192 ≈ 0.104
+  # cx = (0 - xoffset) / dx = 6 / 0.104 ≈ 57.6
+  # cy = (0 - yoffset) / dx = 9.95 / 0.104 ≈ 95.7
+  # r  = 0.5（物理单位）/ 0.104 ≈ 4.8（像素）
+  cx: 57.6
+  cy: 95.7
+  r:  4.8
+  dx: 0.104
+
+# ── 模型架构 ──────────────────────────────────────────────────
+img_size:     192
+patch_size:   8                    # 192/8=24, 24×24=576 patches
+in_channels:  3                    # U + V + SDF
+out_channels: 2                    # 预测 U + V 噪声
+embed_dim:    256                  # Token 维度
+depth:        4                    # STBlock 层数（消融时可改为2/6/8）
+n_heads:      8                    # 注意力头数（embed_dim/n_heads=32）
+mlp_ratio:    4.0
+dropout:      0.1
+
+# ── 扩散参数 ──────────────────────────────────────────────────
+diff_steps:  1000
+beta_start:  0.0001
+beta_end:    0.02
+
+# ── 损失权重 ──────────────────────────────────────────────────
+lambda_field: 1.0
+lambda_vort:  0.1
+lambda_spec:  0.01
+
+# ── 训练超参数 ────────────────────────────────────────────────
+n_epochs:         200
+batch_size:       8                # A100: 可调到16-32，3090: 建议4-8
+lr:               1.0e-4
+min_lr:           1.0e-6
+weight_decay:     1.0e-4
+grad_clip:        1.0
+grad_accum_steps: 2                # 等效 batch=16，节省显存
+warmup_steps:     500
+use_amp:          true             # 混合精度，云GPU必开
+
+# ── 数据加载 ──────────────────────────────────────────────────
+num_workers: 4
+
+# ── 日志与保存 ────────────────────────────────────────────────
+log_dir:    "/home/featurize/work/ibpm-flow-forecast/logs/"
+ckpt_dir:   "/home/featurize/work/ibpm-flow-forecast/checkpoints/"
+save_every: 10                     # 每10epoch保存一次
+
+use_wandb:      true              # 改为true并设置以下两项启用
+wandb_project:  "cylinder-flow-dit"
+run_name:       "dit-baseline-re150"   # ← 改：加上re150方便区分实验
+
+# ── 评估 ──────────────────────────────────────────────────────
+n_eval_samples: 16
+
+# ── 设备 ──────────────────────────────────────────────────────
+device: "cuda"                     # cuda | cpu
