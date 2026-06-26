@@ -5,13 +5,13 @@
 # ─────────────────────────────────────────────────────────────
 
 # ── 数据 ─────────────────────────────────────────────────────
-data_root:   "/home/featurize/work/processed_npy_150_uv"    # 相对路径，从 build/ 目录运行训练脚本
+data_root:   "/home/featurize/work"    # 相对路径，从 build/ 目录运行训练脚本
 data_format: "ibpm"                  # ← 改：ibpm=逐帧npy | npy=整段flow.npy
 # re_subdir:   ""         # ← 新增：data_root 下含 ibpm*.npy 的子目录
 
 # 当前只跑通 pipeline，只有 Re=150 这一份数据
 # 后续新增仿真数据后改为: [100, 150, 200, 300]
-re_list:  [150]                      # ← 改：只用 Re=150
+re_list:  [100, 150, 200, 300]                    # ← 改：只用 Re=150
 re_range: [100, 1000]               # 不变，保持归一化范围，方便后续扩展
 
 # ── 时序窗口 ─────────────────────────────────────────────────
@@ -29,7 +29,7 @@ T_pred: 20                          # 每个样本预测的帧数
 #
 #   注意：同一帧序列的窗口被随机分到三个集合，窗口之间可能有时间重叠，
 #         这对于跑通 pipeline 完全可以接受。
-n_samples: 250                      # ← 改：原500超出有效范围，改为250
+n_samples: 1000                      # 原来为250
 
 val_ratio: 0.15
 seed: 42
@@ -66,11 +66,11 @@ beta_end:    0.02
 
 # ── 损失权重 ──────────────────────────────────────────────────
 lambda_field: 1.0
-lambda_vort:  0.1
+lambda_vort:  0.5
 lambda_spec:  0.01
 
 # ── 训练超参数 ────────────────────────────────────────────────
-n_epochs:         200
+n_epochs:         100              # 原来是200
 batch_size:       8                # A100: 可调到16-32，3090: 建议4-8
 lr:               1.0e-4
 min_lr:           1.0e-6
@@ -90,7 +90,7 @@ save_every: 10                     # 每10epoch保存一次
 
 use_wandb:      true              # 改为true并设置以下两项启用
 wandb_project:  "cylinder-flow-dit"
-run_name:       "dit-baseline-re150"   # ← 改：加上re150方便区分实验
+run_name:       "dit-v-pred-multiRe-100-150-200-300"  # ← 改：加上re150方便区分实验
 
 # ── 评估 ──────────────────────────────────────────────────────
 n_eval_samples: 16
